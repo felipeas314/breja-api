@@ -1,0 +1,55 @@
+service: breja-api
+
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  memorySize: 256
+  timeout: 30
+
+  environment:
+    APP_VERSION: ${self:custom.version}
+    ENVIRONMENT: ${self:provider.stage}
+    EVENT_BUS_NAME: breja-api-${self:provider.stage}-events
+
+  httpApi:
+    cors: true
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - events:PutEvents
+          Resource:
+            - arn:aws:events:${self:provider.region}:*:event-bus/breja-api-${self:provider.stage}-events
+
+custom:
+  version: 1.0.0
+  serverless-offline:
+    httpPort: 3000
+    lambdaPort: 3002
+
+functions:
+  health:
+    handler: src/functions/health/index.handler
+    description: Health check endpoint
+    events:
+      - httpApi:
+          path: /health
+          method: get
+
+plugins:
+  - serverless-offline
+
+package:
+  individually: true
+  patterns:
+    - '!terraform/**'
+    - '!tests/**'
+    - '!.git/**'
+    - '!node_modules/**'
+    - '!README.md'

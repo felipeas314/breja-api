@@ -7,8 +7,34 @@ API serverless event-driven para delivery de bebidas, inspirada no Zé Delivery 
 Projeto de estudo para praticar:
 - **AWS Lambda** e arquitetura serverless
 - **Event-driven architecture** com EventBridge
+- **Serverless Framework** para deploy de Lambdas
 - **Terraform** para Infrastructure as Code
 - Diversos serviços AWS integrados
+
+## Stack e Divisão de Responsabilidades
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    SERVERLESS FRAMEWORK                     │
+│                                                             │
+│  • API Gateway (HTTP API)                                   │
+│  • Lambda Functions                                         │
+│  • Rotas e integrações                                      │
+│  • Deploy rápido de código                                  │
+│  • Emulação local (serverless offline)                     │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│                       TERRAFORM                             │
+│                                                             │
+│  • EventBridge (Event Bus)                                  │
+│  • DynamoDB (tabelas)                                       │
+│  • Cognito (autenticação)                                   │
+│  • S3 (armazenamento)                                       │
+│  • SNS / SES (notificações)                                │
+│  • Recursos de infraestrutura                              │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ## Arquitetura
 
@@ -160,37 +186,38 @@ Cada transição de estado gera um evento que notifica o cliente.
 
 ## Stack Tecnológica
 
-| Camada | Serviço | Descrição |
-|--------|---------|-----------|
-| **API** | API Gateway (HTTP API) | Entrada das requisições REST |
-| **Compute** | Lambda (Node.js) | Funções serverless |
-| **Database** | DynamoDB | Banco NoSQL serverless |
-| **Events** | EventBridge | Barramento central de eventos |
-| **Auth** | Cognito | Autenticação e autorização |
-| **Notifications** | SNS / SES | SMS, Push e Email |
-| **Storage** | S3 | Imagens de produtos e lojas |
-| **IaC** | Terraform | Provisionamento de infraestrutura |
+| Camada | Serviço | Gerenciado por |
+|--------|---------|----------------|
+| **API** | API Gateway (HTTP API) | Serverless Framework |
+| **Compute** | Lambda (Node.js) | Serverless Framework |
+| **Database** | DynamoDB | Terraform |
+| **Events** | EventBridge | Terraform |
+| **Auth** | Cognito | Terraform |
+| **Notifications** | SNS / SES | Terraform |
+| **Storage** | S3 | Terraform |
 
 ## Estrutura do Projeto
 
 ```
 breja-api/
 ├── README.md
+├── package.json
+├── serverless.yml              # Configuração do Serverless Framework
 │
 ├── terraform/
-│   ├── main.tf
+│   ├── main.tf                 # Recursos de infraestrutura
 │   ├── variables.tf
 │   ├── outputs.tf
 │   ├── backend.tf
 │   │
 │   ├── modules/
-│   │   ├── api-gateway/
-│   │   ├── lambda/
 │   │   ├── dynamodb/
 │   │   ├── eventbridge/
 │   │   ├── cognito/
 │   │   ├── sns/
 │   │   └── s3/
+│   │
+│   ├── bootstrap/              # Setup inicial do state remoto
 │   │
 │   └── environments/
 │       ├── dev.tfvars
@@ -198,6 +225,7 @@ breja-api/
 │
 ├── src/
 │   ├── functions/
+│   │   ├── health/
 │   │   ├── stores/
 │   │   ├── products/
 │   │   ├── orders/
@@ -205,13 +233,10 @@ breja-api/
 │   │   ├── notifications/
 │   │   └── analytics/
 │   │
-│   ├── shared/
-│   │   ├── events/
-│   │   ├── database/
-│   │   └── utils/
-│   │
-│   └── layers/
-│       └── common/
+│   └── shared/
+│       ├── events/
+│       ├── database/
+│       └── utils/
 │
 └── tests/
     ├── unit/
@@ -220,11 +245,10 @@ breja-api/
 
 ## Roadmap
 
-### Fase 1: Fundação ✅
+### Fase 1: Fundação
 - [x] Setup inicial do projeto Node.js
 - [x] Configurar Terraform (backend S3 + DynamoDB lock)
-- [x] Criar módulo base do API Gateway
-- [x] Criar módulo base do Lambda
+- [x] Configurar Serverless Framework
 - [x] Deploy da primeira Lambda (health check)
 - [x] Configurar EventBridge (event bus)
 
@@ -295,6 +319,7 @@ breja-api/
 
 - Node.js 20+
 - Terraform 1.5+
+- Serverless Framework 3+
 - AWS CLI configurado
 - Conta AWS com permissões adequadas
 
@@ -304,18 +329,37 @@ breja-api/
 # Instalar dependências
 npm install
 
-# Inicializar Terraform
-cd terraform
+# 1. Setup do backend do Terraform (apenas primeira vez)
+cd terraform/bootstrap
 terraform init
+terraform apply
 
-# Deploy para dev
-terraform workspace select dev
+# 2. Deploy da infraestrutura (EventBridge, DynamoDB, etc)
+cd ..
+terraform init
 terraform apply -var-file=environments/dev.tfvars
 
-# Deploy para prod
-terraform workspace select prod
-terraform apply -var-file=environments/prod.tfvars
+# 3. Deploy das Lambdas
+cd ..
+npm run deploy:dev
+
+# Ou para produção
+npm run deploy:prod
 ```
+
+## Scripts Disponíveis
+
+| Script | Descrição |
+|--------|-----------|
+| `npm run dev` | Roda localmente com serverless-offline |
+| `npm run deploy:dev` | Deploy das Lambdas para dev |
+| `npm run deploy:prod` | Deploy das Lambdas para prod |
+| `npm run remove` | Remove stack do Serverless |
+| `npm run logs -- -f <function>` | Ver logs de uma função |
+| `npm run tf:plan` | Terraform plan |
+| `npm run tf:apply` | Terraform apply |
+| `npm run tf:destroy` | Terraform destroy |
+| `npm test` | Roda testes |
 
 ## Licença
 

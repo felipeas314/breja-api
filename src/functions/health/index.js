@@ -1,4 +1,4 @@
-export const handler = async (event) => {
+const handler = async (event) => {
   return {
     statusCode: 200,
     headers: {
@@ -12,3 +12,5 @@ export const handler = async (event) => {
     }),
   };
 };
+
+module.exports = { handler };
