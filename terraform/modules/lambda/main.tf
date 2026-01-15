@@ -87,7 +87,7 @@ resource "aws_apigatewayv2_route" "lambda" {
 
 # Permission for API Gateway to invoke Lambda
 resource "aws_lambda_permission" "api_gateway" {
-  count = var.api_gateway_execution_arn != null ? 1 : 0
+  count = length(var.api_routes) > 0 ? 1 : 0
 
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
