@@ -14,7 +14,8 @@
       "environment": {
         "APP_VERSION": "1.0.0",
         "ENVIRONMENT": "dev",
-        "EVENT_BUS_NAME": "breja-api-dev-events"
+        "EVENT_BUS_NAME": "breja-api-dev-events",
+        "STORES_TABLE_NAME": "breja-api-dev-stores"
       },
       "httpApi": {
         "cors": true
@@ -28,6 +29,21 @@
                 "events:PutEvents"
               ],
               "Resource": "arn:aws:events:us-east-1:*:event-bus/breja-api-dev-events"
+            },
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:Query",
+                "dynamodb:Scan"
+              ],
+              "Resource": [
+                "arn:aws:dynamodb:us-east-1:*:table/breja-api-dev-stores",
+                "arn:aws:dynamodb:us-east-1:*:table/breja-api-dev-stores/index/*"
+              ]
             }
           ]
         }
@@ -41,6 +57,12 @@
             "Type": "AWS::Logs::LogGroup",
             "Properties": {
               "LogGroupName": "/aws/lambda/breja-api-dev-health"
+            }
+          },
+          "StoresLogGroup": {
+            "Type": "AWS::Logs::LogGroup",
+            "Properties": {
+              "LogGroupName": "/aws/lambda/breja-api-dev-stores"
             }
           },
           "IamRoleLambdaExecution": {
@@ -103,6 +125,9 @@
                       },
                       {
                         "$ref": "$[\"service\"][\"provider\"][\"iam\"][\"role\"][\"statements\"][0]"
+                      },
+                      {
+                        "$ref": "$[\"service\"][\"provider\"][\"iam\"][\"role\"][\"statements\"][1]"
                       }
                     ]
                   }
@@ -129,7 +154,7 @@
             "Properties": {
               "Code": {
                 "S3Bucket": "serverless-framework-deployments-us-east-1-8dedd652-6bdf",
-                "S3Key": "serverless/breja-api/dev/1768503439452-2026-01-15T18:57:19.452Z/health.zip"
+                "S3Key": "serverless/breja-api/dev/1768506235960-2026-01-15T19:43:55.960Z/health.zip"
               },
               "Handler": "src/functions/health/index.handler",
               "Runtime": "nodejs20.x",
@@ -141,7 +166,8 @@
                 "Variables": {
                   "APP_VERSION": "1.0.0",
                   "ENVIRONMENT": "dev",
-                  "EVENT_BUS_NAME": "breja-api-dev-events"
+                  "EVENT_BUS_NAME": "breja-api-dev-events",
+                  "STORES_TABLE_NAME": "breja-api-dev-stores"
                 }
               },
               "Role": {
@@ -155,15 +181,58 @@
               "HealthLogGroup"
             ]
           },
-          "HealthLambdaVersionVLvdkaKtXHd8TCXYdxloZoOCxxyFcwNR1aFEGrvIM": {
+          "StoresLambdaFunction": {
+            "Type": "AWS::Lambda::Function",
+            "Properties": {
+              "Code": {
+                "S3Bucket": "serverless-framework-deployments-us-east-1-8dedd652-6bdf",
+                "S3Key": "serverless/breja-api/dev/1768506235960-2026-01-15T19:43:55.960Z/stores.zip"
+              },
+              "Handler": "src/functions/stores/index.handler",
+              "Runtime": "nodejs20.x",
+              "FunctionName": "breja-api-dev-stores",
+              "MemorySize": 256,
+              "Timeout": 30,
+              "Description": "Stores CRUD operations",
+              "Environment": {
+                "Variables": {
+                  "APP_VERSION": "1.0.0",
+                  "ENVIRONMENT": "dev",
+                  "EVENT_BUS_NAME": "breja-api-dev-events",
+                  "STORES_TABLE_NAME": "breja-api-dev-stores"
+                }
+              },
+              "Role": {
+                "Fn::GetAtt": [
+                  "IamRoleLambdaExecution",
+                  "Arn"
+                ]
+              }
+            },
+            "DependsOn": [
+              "StoresLogGroup"
+            ]
+          },
+          "HealthLambdaVersionDaMHdDZZQDb1YeX6eZ8nGKP0WrM0xcPC6dKluYlc": {
             "Type": "AWS::Lambda::Version",
             "DeletionPolicy": "Retain",
             "Properties": {
               "FunctionName": {
                 "Ref": "HealthLambdaFunction"
               },
-              "CodeSha256": "5LlL0r4igS2xrgId21UTK9IAN0KEaYeYooqDJ+t5y3o=",
+              "CodeSha256": "IpPqUaPNZ6GhARZiRlTKzszpYACVdZstR5uHPczxTk8=",
               "Description": "Health check endpoint"
+            }
+          },
+          "StoresLambdaVersionhuTcdfhsi54soBZp2hSdBd289HGBFbQYKzIXXs": {
+            "Type": "AWS::Lambda::Version",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "FunctionName": {
+                "Ref": "StoresLambdaFunction"
+              },
+              "CodeSha256": "IpPqUaPNZ6GhARZiRlTKzszpYACVdZstR5uHPczxTk8=",
+              "Description": "Stores CRUD operations"
             }
           },
           "HttpApi": {
@@ -183,7 +252,10 @@
                 ],
                 "AllowMethods": [
                   "OPTIONS",
-                  "GET"
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "DELETE"
                 ],
                 "AllowOrigins": [
                   "*"
@@ -275,6 +347,162 @@
               }
             },
             "DependsOn": "HttpApiIntegrationHealth"
+          },
+          "StoresLambdaPermissionHttpApi": {
+            "Type": "AWS::Lambda::Permission",
+            "Properties": {
+              "FunctionName": {
+                "Fn::GetAtt": [
+                  "StoresLambdaFunction",
+                  "Arn"
+                ]
+              },
+              "Action": "lambda:InvokeFunction",
+              "Principal": "apigateway.amazonaws.com",
+              "SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":execute-api:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":",
+                    {
+                      "Ref": "HttpApi"
+                    },
+                    "/*"
+                  ]
+                ]
+              }
+            }
+          },
+          "HttpApiIntegrationStores": {
+            "Type": "AWS::ApiGatewayV2::Integration",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "IntegrationType": "AWS_PROXY",
+              "IntegrationUri": {
+                "$ref": "$[\"service\"][\"provider\"][\"compiledCloudFormationTemplate\"][\"Resources\"][\"StoresLambdaPermissionHttpApi\"][\"Properties\"][\"FunctionName\"]"
+              },
+              "PayloadFormatVersion": "2.0",
+              "TimeoutInMillis": 30000
+            }
+          },
+          "HttpApiRoutePostStores": {
+            "Type": "AWS::ApiGatewayV2::Route",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "RouteKey": "POST /stores",
+              "Target": {
+                "Fn::Join": [
+                  "/",
+                  [
+                    "integrations",
+                    {
+                      "Ref": "HttpApiIntegrationStores"
+                    }
+                  ]
+                ]
+              }
+            },
+            "DependsOn": "HttpApiIntegrationStores"
+          },
+          "HttpApiRouteGetStores": {
+            "Type": "AWS::ApiGatewayV2::Route",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "RouteKey": "GET /stores",
+              "Target": {
+                "Fn::Join": [
+                  "/",
+                  [
+                    "integrations",
+                    {
+                      "Ref": "HttpApiIntegrationStores"
+                    }
+                  ]
+                ]
+              }
+            },
+            "DependsOn": "HttpApiIntegrationStores"
+          },
+          "HttpApiRouteGetStoresStoreidVar": {
+            "Type": "AWS::ApiGatewayV2::Route",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "RouteKey": "GET /stores/{storeId}",
+              "Target": {
+                "Fn::Join": [
+                  "/",
+                  [
+                    "integrations",
+                    {
+                      "Ref": "HttpApiIntegrationStores"
+                    }
+                  ]
+                ]
+              }
+            },
+            "DependsOn": "HttpApiIntegrationStores"
+          },
+          "HttpApiRoutePutStoresStoreidVar": {
+            "Type": "AWS::ApiGatewayV2::Route",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "RouteKey": "PUT /stores/{storeId}",
+              "Target": {
+                "Fn::Join": [
+                  "/",
+                  [
+                    "integrations",
+                    {
+                      "Ref": "HttpApiIntegrationStores"
+                    }
+                  ]
+                ]
+              }
+            },
+            "DependsOn": "HttpApiIntegrationStores"
+          },
+          "HttpApiRouteDeleteStoresStoreidVar": {
+            "Type": "AWS::ApiGatewayV2::Route",
+            "Properties": {
+              "ApiId": {
+                "Ref": "HttpApi"
+              },
+              "RouteKey": "DELETE /stores/{storeId}",
+              "Target": {
+                "Fn::Join": [
+                  "/",
+                  [
+                    "integrations",
+                    {
+                      "Ref": "HttpApiIntegrationStores"
+                    }
+                  ]
+                ]
+              }
+            },
+            "DependsOn": "HttpApiIntegrationStores"
           }
         },
         "Outputs": {
@@ -287,10 +515,19 @@
           "HealthLambdaFunctionQualifiedArn": {
             "Description": "Current Lambda function version",
             "Value": {
-              "Ref": "HealthLambdaVersionVLvdkaKtXHd8TCXYdxloZoOCxxyFcwNR1aFEGrvIM"
+              "Ref": "HealthLambdaVersionDaMHdDZZQDb1YeX6eZ8nGKP0WrM0xcPC6dKluYlc"
             },
             "Export": {
               "Name": "sls-breja-api-dev-HealthLambdaFunctionQualifiedArn"
+            }
+          },
+          "StoresLambdaFunctionQualifiedArn": {
+            "Description": "Current Lambda function version",
+            "Value": {
+              "Ref": "StoresLambdaVersionhuTcdfhsi54soBZp2hSdBd289HGBFbQYKzIXXs"
+            },
+            "Export": {
+              "Name": "sls-breja-api-dev-StoresLambdaFunctionQualifiedArn"
             }
           },
           "HttpApiId": {
@@ -364,7 +601,62 @@
         "timeout": 30,
         "runtime": "nodejs20.x",
         "vpc": {},
-        "versionLogicalId": "HealthLambdaVersionVLvdkaKtXHd8TCXYdxloZoOCxxyFcwNR1aFEGrvIM"
+        "versionLogicalId": "HealthLambdaVersionDaMHdDZZQDb1YeX6eZ8nGKP0WrM0xcPC6dKluYlc"
+      },
+      "stores": {
+        "handler": "src/functions/stores/index.handler",
+        "description": "Stores CRUD operations",
+        "events": [
+          {
+            "httpApi": {
+              "path": "/stores",
+              "method": "post"
+            },
+            "resolvedMethod": "POST",
+            "resolvedPath": "/stores"
+          },
+          {
+            "httpApi": {
+              "path": "/stores",
+              "method": "get"
+            },
+            "resolvedMethod": "GET",
+            "resolvedPath": "/stores"
+          },
+          {
+            "httpApi": {
+              "path": "/stores/{storeId}",
+              "method": "get"
+            },
+            "resolvedMethod": "GET",
+            "resolvedPath": "/stores/{storeId}"
+          },
+          {
+            "httpApi": {
+              "path": "/stores/{storeId}",
+              "method": "put"
+            },
+            "resolvedMethod": "PUT",
+            "resolvedPath": "/stores/{storeId}"
+          },
+          {
+            "httpApi": {
+              "path": "/stores/{storeId}",
+              "method": "delete"
+            },
+            "resolvedMethod": "DELETE",
+            "resolvedPath": "/stores/{storeId}"
+          }
+        ],
+        "name": "breja-api-dev-stores",
+        "package": {
+          "artifact": ".serverless/stores.zip"
+        },
+        "memory": 256,
+        "timeout": 30,
+        "runtime": "nodejs20.x",
+        "vpc": {},
+        "versionLogicalId": "StoresLambdaVersionhuTcdfhsi54soBZp2hSdBd289HGBFbQYKzIXXs"
       }
     },
     "configValidationMode": "warn",
@@ -395,7 +687,7 @@
         ],
         "artifactsS3KeyDirname": "serverless/breja-api/dev/code-artifacts",
         "deploymentBucket": "serverless-framework-deployments-us-east-1-8dedd652-6bdf",
-        "artifactDirectoryName": "serverless/breja-api/dev/1768503439452-2026-01-15T18:57:19.452Z"
+        "artifactDirectoryName": "serverless/breja-api/dev/1768506235960-2026-01-15T19:43:55.960Z"
       }
     },
     "appId": null,
@@ -404,7 +696,7 @@
   },
   "package": {
     "individually": true,
-    "artifactDirectoryName": "serverless/breja-api/dev/1768503439452-2026-01-15T18:57:19.452Z",
+    "artifactDirectoryName": "serverless/breja-api/dev/1768506235960-2026-01-15T19:43:55.960Z",
     "artifact": ""
   }
 }

@@ -17,3 +17,13 @@ output "environment" {
   description = "Environment name"
   value       = var.environment
 }
+
+output "stores_table_name" {
+  description = "DynamoDB Stores table name"
+  value       = module.dynamodb_stores.table_name
+}
+
+output "stores_table_arn" {
+  description = "DynamoDB Stores table ARN"
+  value       = module.dynamodb_stores.table_arn
+}

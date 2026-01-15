@@ -1,10 +1,10 @@
-import { EventBridgeClient, PutEventsCommand } from '@aws-sdk/client-eventbridge';
+const { EventBridgeClient, PutEventsCommand } = require('@aws-sdk/client-eventbridge');
 
 const client = new EventBridgeClient({});
 
-const EVENT_BUS_NAME = process.env.EVENT_BUS_NAME || 'breja-api-events';
+const EVENT_BUS_NAME = process.env.EVENT_BUS_NAME || 'breja-api-dev-events';
 
-export async function publishEvent({ type, source, data }) {
+const publishEvent = async ({ type, source, data }) => {
   const event = {
     version: '1.0',
     id: crypto.randomUUID(),
@@ -33,4 +33,6 @@ export async function publishEvent({ type, source, data }) {
   }
 
   return event;
-}
+};
+
+module.exports = { publishEvent };

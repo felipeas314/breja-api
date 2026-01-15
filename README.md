@@ -245,19 +245,19 @@ breja-api/
 
 ## Roadmap
 
-### Fase 1: Fundação
+### Fase 1: Fundação ✅
 - [x] Setup inicial do projeto Node.js
 - [x] Configurar Terraform (backend S3 + DynamoDB lock)
 - [x] Configurar Serverless Framework
 - [x] Deploy da primeira Lambda (health check)
 - [x] Configurar EventBridge (event bus)
 
-### Fase 2: Domínio de Lojas
-- [ ] Criar tabela DynamoDB para Stores
-- [ ] Implementar Lambda de Stores (CRUD)
-- [ ] Endpoints: POST/GET/PUT/DELETE /stores
-- [ ] Publicar eventos: store.created, store.updated
-- [ ] Busca por geolocalização (GSI)
+### Fase 2: Domínio de Lojas ✅
+- [x] Criar tabela DynamoDB para Stores
+- [x] Implementar Lambda de Stores (CRUD)
+- [x] Endpoints: POST/GET/PUT/DELETE /stores
+- [x] Publicar eventos: store.created, store.updated
+- [x] Busca por geolocalização (GSI)
 
 ### Fase 3: Domínio de Produtos
 - [ ] Criar tabela DynamoDB para Products

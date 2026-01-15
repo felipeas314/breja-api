@@ -14,6 +14,7 @@ provider:
     APP_VERSION: ${self:custom.version}
     ENVIRONMENT: ${self:provider.stage}
     EVENT_BUS_NAME: breja-api-${self:provider.stage}-events
+    STORES_TABLE_NAME: breja-api-${self:provider.stage}-stores
 
   httpApi:
     cors: true
@@ -26,6 +27,17 @@ provider:
             - events:PutEvents
           Resource:
             - arn:aws:events:${self:provider.region}:*:event-bus/breja-api-${self:provider.stage}-events
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/breja-api-${self:provider.stage}-stores
+            - arn:aws:dynamodb:${self:provider.region}:*:table/breja-api-${self:provider.stage}-stores/index/*
 
 custom:
   version: 1.0.0
@@ -41,6 +53,26 @@ functions:
       - httpApi:
           path: /health
           method: get
+
+  stores:
+    handler: src/functions/stores/index.handler
+    description: Stores CRUD operations
+    events:
+      - httpApi:
+          path: /stores
+          method: post
+      - httpApi:
+          path: /stores
+          method: get
+      - httpApi:
+          path: /stores/{storeId}
+          method: get
+      - httpApi:
+          path: /stores/{storeId}
+          method: put
+      - httpApi:
+          path: /stores/{storeId}
+          method: delete
 
 plugins:
   - serverless-offline

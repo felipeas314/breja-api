@@ -1,51 +1,40 @@
-export function success(data, statusCode = 200) {
-  return {
-    statusCode,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  };
-}
+const success = (data, statusCode = 200) => ({
+  statusCode,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(data),
+});
 
-export function created(data) {
-  return success(data, 201);
-}
+const created = (data) => success(data, 201);
 
-export function noContent() {
-  return {
-    statusCode: 204,
-    headers: {},
-    body: '',
-  };
-}
+const noContent = () => ({
+  statusCode: 204,
+  headers: {},
+  body: '',
+});
 
-export function badRequest(message = 'Bad Request') {
-  return {
-    statusCode: 400,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ error: message }),
-  };
-}
+const badRequest = (message = 'Bad Request') => ({
+  statusCode: 400,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ error: message }),
+});
 
-export function notFound(message = 'Not Found') {
-  return {
-    statusCode: 404,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ error: message }),
-  };
-}
+const notFound = (message = 'Not Found') => ({
+  statusCode: 404,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ error: message }),
+});
 
-export function internalError(message = 'Internal Server Error') {
-  return {
-    statusCode: 500,
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ error: message }),
-  };
-}
+const internalError = (message = 'Internal Server Error') => ({
+  statusCode: 500,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ error: message }),
+});
+
+module.exports = {
+  success,
+  created,
+  noContent,
+  badRequest,
+  notFound,
+  internalError,
+};
